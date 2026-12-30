@@ -39,7 +39,9 @@ jobs:
       - name: credentials
         run: printf 'APP_ID=%s\nAPP_HASH=%s\n' "${{ secrets.APP_ID }}" "${{ secrets.APP_HASH }}" > local.properties
       - name: build apk
-        run: ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
       - name: collect apk
         id: apk
         if: always()
@@ -51,6 +53,17 @@ jobs:
             echo "path=koblez-${GITHUB_RUN_NUMBER}.apk" >> "$GITHUB_OUTPUT"
             echo "size=$(stat -c%s "koblez-${GITHUB_RUN_NUMBER}.apk")" >> "$GITHUB_OUTPUT"
           fi
+      - name: publish failure log
+        if: failure()
+        run: |
+          if [ -f build.log ]; then tail -c 6000 build.log > fail.txt; else echo "no build.log produced - the failure happened before Gradle started" > fail.txt; fi
+      - uses: softprops/action-gh-release@v2
+        if: failure()
+        with:
+          tag_name: fail-${{ github.run_number }}
+          name: Koblez build ${{ github.run_number }} failed
+          body_path: fail.txt
+          prerelease: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
