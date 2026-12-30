@@ -56,7 +56,20 @@ jobs:
       - name: publish failure log
         if: failure()
         run: |
-          if [ -f build.log ]; then tail -c 6000 build.log > fail.txt; else echo "no build.log produced - the failure happened before Gradle started" > fail.txt; fi
+          if [ -f build.log ]; then
+            {
+              echo '### What went wrong'
+              awk '/^\* What went wrong/{f=1} f{print} /^\* Try:/{if(f) exit}' build.log | head -60
+              echo
+              echo '### Errors'
+              grep -n -E '^e: |error: |FAILURE: |> Task .* FAILED|Caused by:' build.log | head -60
+              echo
+              echo '### Tail'
+              tail -c 1500 build.log
+            } > fail.txt
+          else
+            echo 'no build.log produced - the failure happened before Gradle started' > fail.txt
+          fi
       - uses: softprops/action-gh-release@v2
         if: failure()
         with:
