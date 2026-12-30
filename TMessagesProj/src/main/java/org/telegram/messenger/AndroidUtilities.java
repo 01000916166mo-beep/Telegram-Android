@@ -251,6 +251,8 @@ public class AndroidUtilities {
     public final static int REPLACING_TAG_TYPE_LINK_NBSP = 3;
     public final static int REPLACING_TAG_TYPE_UNDERLINE = 4;
 
+    public final static String TYPEFACE_PLEX_LIGHT = "fonts/plex_ar_light.ttf";
+    public final static String TYPEFACE_PLEX_MEDIUM = "fonts/plex_ar_medium.ttf";
     public final static String TYPEFACE_ROBOTO_MEDIUM = "fonts/rmedium.ttf";
     public final static String TYPEFACE_ROBOTO_EXTRA_BOLD = "fonts/rextrabold.ttf";
     public final static String TYPEFACE_ROBOTO_MEDIUM_ITALIC = "fonts/rmediumitalic.ttf";
@@ -260,6 +262,10 @@ public class AndroidUtilities {
     public static Typeface mediumTypeface;
     public static ThreadLocal<byte[]> readBufferLocal = new ThreadLocal<>();
     public static ThreadLocal<byte[]> bufferLocal = new ThreadLocal<>();
+
+    public static Typeface regular() {
+        return getTypeface(TYPEFACE_PLEX_LIGHT);
+    }
 
     public static Typeface bold() {
         if (mediumTypeface == null) {
@@ -2524,12 +2530,25 @@ public class AndroidUtilities {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {
                     Typeface t;
+                    boolean plexMedium = false, plexLight = false;
+                    if (assetPath != null) {
+                        if (assetPath.contains("rextrabold") || assetPath.contains("rmedium") || assetPath.contains("rbold")) {
+                            assetPath = TYPEFACE_PLEX_MEDIUM;
+                            plexMedium = true;
+                        } else if (assetPath.contains("rregular")) {
+                            assetPath = TYPEFACE_PLEX_LIGHT;
+                            plexLight = true;
+                        }
+                    }
                     if (Build.VERSION.SDK_INT >= 26) {
                         Typeface.Builder builder = new Typeface.Builder(ApplicationLoader.applicationContext.getAssets(), assetPath);
-                        if (assetPath.contains("rextrabold")) {
+                        if (plexMedium) {
+                            builder.setWeight(500);
+                        } else if (plexLight) {
+                            builder.setWeight(300);
+                        } else if (assetPath.contains("rextrabold")) {
                             builder.setWeight(800);
-                        }
-                        if (assetPath.contains("medium") || assetPath.contains("rbold")) {
+                        } else if (assetPath.contains("medium") || assetPath.contains("rbold")) {
                             builder.setWeight(700);
                         }
                         if (assetPath.contains("italic")) {

@@ -1,6 +1,12 @@
 name: baseline
 on:
   workflow_dispatch:
+  push:
+    branches: [ master ]
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,9 +40,17 @@ jobs:
         run: printf 'APP_ID=%s\nAPP_HASH=%s\n' "${{ secrets.APP_ID }}" "${{ secrets.APP_HASH }}" > local.properties
       - name: build apk
         run: ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --stacktrace
-      - name: list apks
+      - name: collect apk
+        id: apk
         if: always()
-        run: find . -name "*.apk" -not -path "*/intermediates/*" -printf "%p %s bytes\n" | sort
+        run: |
+          find . -name "*.apk" -not -path "*/intermediates/*" -printf "%p %s bytes\n" | sort
+          SRC=$(find . -name "*.apk" -not -path "*/intermediates/*" | head -1)
+          if [ -n "$SRC" ]; then
+            cp "$SRC" "koblez-${GITHUB_RUN_NUMBER}.apk"
+            echo "path=koblez-${GITHUB_RUN_NUMBER}.apk" >> "$GITHUB_OUTPUT"
+            echo "size=$(stat -c%s "koblez-${GITHUB_RUN_NUMBER}.apk")" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,3 +59,14 @@ jobs:
             **/*.apk
             !**/intermediates/**
           if-no-files-found: warn
+      - name: publish apk as a release asset
+        if: steps.apk.outputs.path != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Koblez build ${{ github.run_number }}
+          body: |
+            Built from ${{ github.sha }} on ${{ github.ref_name }}.
+            APK size: ${{ steps.apk.outputs.size }} bytes. Debug signed.
+          files: ${{ steps.apk.outputs.path }}
+          prerelease: true

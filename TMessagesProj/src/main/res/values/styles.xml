@@ -87,6 +87,7 @@
 
     <style name="MyTextViewStyle" parent="android:Widget.Holo.Light.TextView">
         <item name="android:hyphenationFrequency">none</item>
+        <item name="android:fontFamily">@font/plex_ar</item>
     </style>
 
     <style name="EditTextNoBackgroundStyle" parent="android:Widget.EditText">
