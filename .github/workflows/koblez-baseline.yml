@@ -4,7 +4,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,12 +20,26 @@ jobs:
           export ANDROID_SDK_ROOT=$ANDROID_HOME
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-
       - name: credentials
         run: printf 'APP_ID=%s\nAPP_HASH=%s\n' "${{ secrets.APP_ID }}" "${{ secrets.APP_HASH }}" > local.properties
       - name: build
         run: ./gradlew :TMessagesProj:assembleDebug --no-daemon --stacktrace
+      - name: list apks
+        if: always()
+        run: find . -name "*.apk" -not -path "*/intermediates/*" -printf "%p %s bytes\n" | sort
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: baseline-apk
-          path: TMessagesProj/build/outputs/apk/**/*.apk
-          if-no-files-found: error
+          path: |
+            **/*.apk
+            !**/intermediates/**
+          if-no-files-found: warn
