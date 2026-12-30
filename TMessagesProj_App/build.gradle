@@ -177,4 +177,7 @@ telegramApp {
     apkName = "app.apk"
 }
 
-apply plugin: 'com.google.gms.google-services'
+// Koblez: no Firebase. We have no Firebase project of our own, so the google-services plugin would
+// refuse the build (no client for app.koblez.chat) and a borrowed config would be a false identity.
+// Telegram's own push service covers notifications; PushListenerController guards Firebase in try/catch.
+// apply plugin: 'com.google.gms.google-services'
