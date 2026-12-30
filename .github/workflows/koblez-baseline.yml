@@ -1,13 +1,6 @@
-name: koblez-baseline
+name: baseline
 on:
   workflow_dispatch:
-    inputs:
-      app_id:
-        description: Telegram api_id
-        required: true
-      app_hash:
-        description: Telegram api_hash
-        required: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,17 +11,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - name: sdk packages
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - name: credentials
-        run: printf 'APP_ID=%s\nAPP_HASH=%s\n' "${{ inputs.app_id }}" "${{ inputs.app_hash }}" > local.properties
+        run: printf 'APP_ID=%s\nAPP_HASH=%s\n' "${{ secrets.APP_ID }}" "${{ secrets.APP_HASH }}" > local.properties
       - name: build
         run: ./gradlew :TMessagesProj:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: koblez-baseline-apk
+          name: baseline-apk
           path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
