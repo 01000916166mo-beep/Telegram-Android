@@ -120,13 +120,17 @@ android {
     productFlavors {
         bundleAfat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                // Koblez: arm64 only. His phone is arm64 and the baseline he tested is the arm64 build;
+                // four ABIs quadruples the native compile time and the APK for no benefit to him.
+                abiFilters "arm64-v8a"
             }
             buildConfigField "boolean", "BUNDLE", "true"
         }
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                // Koblez: arm64 only. His phone is arm64 and the baseline he tested is the arm64 build;
+                // four ABIs quadruples the native compile time and the APK for no benefit to him.
+                abiFilters "arm64-v8a"
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
