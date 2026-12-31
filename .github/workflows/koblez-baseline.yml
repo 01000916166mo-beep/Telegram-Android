@@ -1,4 +1,5 @@
 name: baseline
+# build host check 2026-12-31
 on:
   workflow_dispatch:
   push:
